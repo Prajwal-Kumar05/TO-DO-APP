@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>To-Do App – Powered Up</title>
+  <style>
+    :root { 
+  --bg: linear-gradient(135deg, #89f7fe, #66a6ff); /* gradient background */
+  --fg:#333; 
+  --card:#fff; 
+  --muted:#666; 
+  --accent:#007bff; 
+  --ok:#28a745; 
+  --warn:#dc3545; 
+}
+
+body { 
+  font-family: Arial, sans-serif; 
+  background: url("https://img.freepik.com/premium-photo/banner-with-office-supplies-laptop-cup-coffee-beige-white-background_770200-439.jpg?w=740"); 
+  background-size: cover;          
+  background-position: center;     
+  background-attachment: fixed;    
+  color: var(--fg); 
+  display:flex; 
+  justify-content:center; 
+  align-items:flex-start; 
+  min-height:100vh; 
+  margin:0; 
+  padding:30px; 
+  transition: background .3s, color .3s; 
+}
+
+body.dark { 
+  background: 
+    linear-gradient(135deg, rgba(0,0,0,0.3), rgba(0,0,0,0.7)), 
+    url("https://img.freepik.com/premium-photo/banner-with-office-supplies-laptop-cup-coffee-beige-white-background_770200-439.jpg?w=740"); 
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  --fg:#f9f9f9; 
+  --card:#2c2c2c; 
+  --muted:#aaa; 
+  --accent:#2f7dff; 
+  --ok:#36c36c; 
+  --warn:#ff5a5a; 
+}
+
+
+
+
+    .container { background: var(--card); padding: 20px; border-radius: 12px; box-shadow: 0 4px 8px rgba(12, 158, 100, 0.559); width: 760px; }
+    h1 { text-align:center; margin: 0 0 6px; }
+    #quote { text-align:center; font-size: 14px; margin: 6px 0 16px; font-style: italic; color: var(--muted); }
+    .topbar { display:flex; gap:8px; flex-wrap:wrap; justify-content:space-between; align-items:center; margin-bottom:10px; }
+    .streak { font-weight: 700; }
+    .filters { display:flex; gap:6px; flex-wrap:wrap; }
+    .row { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+    input, select { padding:8px; border:1px solid #ccc; border-radius:6px; background:transparent; color:inherit; }
+    button {
+  padding: 8px 12px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: transform 0.15s ease, filter 0.2s ease;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+}
+
+/* Primary Add Buttons */
+button.primary {
+  background: #6FBF73;   /* soft leaf green */
+  color: #fff;
+}
+
+/* Secondary / Neutral (Clear, Filters, Ghost) */
+button.ghost {
+  background: #E3C9A8;   /* cream/beige */
+  color: #333;
+}
+
+/* Done (✓) */
+button.ok {
+  background: #3E8E41;   /* dark green */
+  color: #fff;
+}
+
+/* Edit */
+button.edit {
+  background: #5C7AEA;   /* soft bluish */
+  color: #fff;
+}
+
+/* Delete */
+button.danger {
+  background: #D87373;   /* muted red */
+  color: #fff;
+}
+
+    .ghost { background:#6c757d; }
+    .danger { background: var(--warn); }
+    .ok { background: var(--ok); }
+    .toggle-dark { position: absolute; top: 20px; right: 20px; background:#444; }
+    .category-section { margin-top: 18px; }
+    .category-section h2 { font-size: 18px; margin: 10px 0 6px; border-bottom:1px solid #ddd; padding-bottom:5px; }
+    .progress { height: 8px; background:#ddd; border-radius:5px; overflow:hidden; margin-bottom:10px; }
+    .progress-bar { height:8px; background: var(--ok); width:0%; transition: width .3s; }
+    ul { list-style:none; padding:0; margin:0; }
+    li.task { display:flex; flex-direction:column; gap:6px; padding:10px; border:1px solid #e9e9e9; border-radius:8px; margin-bottom:8px; }
+    .task-header { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .task-title { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .task-title .text { font-weight:600; }
+    .task-title .date { font-size:12px; color: var(--muted); }
+    .overdue .text { color: var(--warn); }
+    .completed .text { text-decoration: line-through; color: var(--muted); font-weight: normal; }
+    .actions { display:flex; gap:6px; flex-wrap:wrap; }
+    .subtasks { margin-left: 24px; display:flex; flex-direction:column; gap:4px; }
+    .subtasks .sub-row { display:flex; align-items:center; gap:6px; }
+    .subtasks .sub-row input[type="text"] { flex:1; }
+    .empty { color: var(--muted); font-size: 13px; padding: 8px; }
+    .search { flex: 1; min-width: 180px; }
+    .hint { font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <button class="toggle-dark" onclick="toggleDarkMode()">🌙</button>
+
+  <div class="container">
+    <h1>🖊️ To-Do App</h1>
+    <div id="quote">"Stay focused, stay organized!"</div>
+
+    <div class="topbar">
+      <div class="streak">🔥 Streak: <span id="streakCount">0</span> day(s)</div>
+      <div class="filters">
+        <input id="searchInput" class="search" type="text" placeholder="Search tasks..." oninput="applyFilters()" />
+        <button class="ghost" onclick="clearSearch()">Clear</button>
+        <button class="ghost" onclick="showAllTasks()">All</button>
+        <button class="ghost" onclick="showTodayTasks()">Today</button>
+        <button class="ghost" onclick="showOverdue()">Overdue</button>
+        <span class="hint">• Filters don’t delete tasks, just hide/show.</span>
+      </div>
+    </div>
+
+    <!-- New Category -->
+    <div class="row">
+      <input type="text" id="newCategoryInput" placeholder="New category name..." />
+      <button onclick="addCategory()">Add Category</button>
+    </div>
+
+    <!-- Task Input -->
+    <div class="row">
+      <input type="text" id="taskInput" placeholder="Enter task..." />
+      <input type="datetime-local" id="dateInput" />
+      <select id="repeatSelect" title="Recurring">
+        <option value="none" selected>One-time</option>
+        <option value="daily">Daily</option>
+        <option value="weekly">Weekly</option>
+        <option value="monthly">Monthly</option>
+      </select>
+      <select id="categorySelect"></select>
+      <button onclick="addTask()">Add</button>
+    </div>
+
+    <div id="categories"></div>
+    <div id="emptyState" class="empty" style="display:none;">No tasks yet. Add your first one above!</div>
+  </div>
+
+  <!-- Beep for reminders -->
+  <audio id="alertSound" src="https://www.soundjay.com/buttons/sounds/beep-07.mp3" preload="auto"></audio>
+
+  <script>
+    /*************** Data & Storage ***************/
+    const STORAGE_KEY = "todo_app_v2_data";
+    const DONE_LOG_KEY = "todo_app_v2_done_log"; // for streak (dates you completed ≥1 task)
+    let data = { categories: {}, tasks: [] };    // tasks: {id,text,due,category,completed,repeat,subtasks:[{id,text,done}]}
+    let reminders = new Map();                   // id -> interval id
+    let currentFilter = "all";                   // all|today|overdue
+    let searchText = "";
+
+    const categoriesContainer = document.getElementById("categories");
+    const categorySelect      = document.getElementById("categorySelect");
+    const quoteEl             = document.getElementById("quote");
+    const alertSound          = document.getElementById("alertSound");
+    const streakCountEl       = document.getElementById("streakCount");
+    const emptyStateEl        = document.getElementById("emptyState");
+
+    const quotes = [
+      "Great things are done by a series of small tasks.",
+      "Productivity is never an accident.",
+      "Stay focused, stay organized!",
+      "One step at a time gets you closer to success.",
+      "Small progress is still progress."
+    ];
+
+    // init
+    loadFromStorage();
+    if (Object.keys(data.categories).length === 0) {
+      ["Work","Personal","Shopping","Others"].forEach(c => createCategory(c));
+      saveToStorage();
+    }
+    renderAll();
+    restoreReminders();
+    updateStreakView();
+
+    /*************** Category ***************/
+    function addCategory(name) {
+      let newCategory;
+      if (typeof name === "string") newCategory = name;
+      else {
+        const input = document.getElementById("newCategoryInput");
+        newCategory = (input.value || "").trim();
+        if (!newCategory) return;
+        input.value = "";
+      }
+      if (data.categories[newCategory]) { alert("Category already exists!"); return; }
+      createCategory(newCategory);
+      saveAndRender();
+    }
+
+    function createCategory(name) {
+      // add to data
+      data.categories[name] = true;
+      // dropdown option
+      const opt = document.createElement("option");
+      opt.value = name; opt.textContent = name;
+      categorySelect.appendChild(opt);
+      // section skeleton
+      const section = document.createElement("div");
+      section.className = "category-section";
+      section.id = "cat-" + cssId(name);
+      section.innerHTML = `
+        <h2>${name}</h2>
+        <div class="progress"><div class="progress-bar" id="progress-${cssId(name)}"></div></div>
+        <ul id="list-${cssId(name)}"></ul>
+      `;
+      categoriesContainer.appendChild(section);
+    }
+
+    /*************** Tasks CRUD ***************/
+    function addTask() {
+      const taskInput = document.getElementById("taskInput");
+      const dateInput = document.getElementById("dateInput");
+      const repeatSel = document.getElementById("repeatSelect");
+      const category  = categorySelect.value;
+
+      const text = (taskInput.value || "").trim();
+      const due  = dateInput.value || "";
+      const repeat = repeatSel.value;
+
+      if (!text || !category) return;
+
+      const task = {
+        id: uid(),
+        text,
+        due,
+        category,
+        completed: false,
+        repeat,
+        subtasks: []
+      };
+      data.tasks.push(task);
+
+      taskInput.value = ""; dateInput.value = "";
+      saveAndRender();
+      scheduleReminder(task);
+    }
+
+    function editTask(id) {
+      const task = data.tasks.find(t => t.id === id);
+      if (!task) return;
+      const newText = prompt("Edit task:", task.text);
+      if (newText) {
+        task.text = newText.trim();
+        saveAndRender();
+      }
+    }
+
+    function deleteTask(id) {
+      // clear reminder
+      clearReminder(id);
+      data.tasks = data.tasks.filter(t => t.id !== id);
+      saveAndRender();
+    }
+
+    function toggleComplete(id) {
+      const t = data.tasks.find(x => x.id === id);
+      if (!t) return;
+      const wasCompleted = t.completed;
+      t.completed = !t.completed;
+
+      // streak logging when switching to completed
+      if (!wasCompleted && t.completed) {
+        logCompletionToday();
+        showQuote();
+        // handle recurrence: create the next one (keep original completed)
+        if (t.repeat !== "none" && t.due) {
+          const nextDue = nextDueDate(t.due, t.repeat);
+          if (nextDue) {
+            const newTask = {
+              id: uid(),
+              text: t.text,
+              due: nextDue,
+              category: t.category,
+              completed: false,
+              repeat: t.repeat,
+              subtasks: t.subtasks.map(s => ({...s, id: uid(), done:false})) // reset subtasks
+            };
+            data.tasks.push(newTask);
+            scheduleReminder(newTask);
+          }
+        }
+      }
+      saveAndRender();
+    }
+
+    /*************** Subtasks ***************/
+    function addSubtask(taskId) {
+      const t = data.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      const txt = prompt("Subtask title:");
+      if (!txt) return;
+      t.subtasks.push({ id: uid(), text: txt.trim(), done: false });
+      saveAndRender();
+    }
+
+    function toggleSubtask(taskId, subId) {
+      const t = data.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      const s = t.subtasks.find(y => y.id === subId);
+      if (!s) return;
+      s.done = !s.done;
+      saveAndRender();
+    }
+
+    function deleteSubtask(taskId, subId) {
+      const t = data.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      t.subtasks = t.subtasks.filter(y => y.id !== subId);
+      saveAndRender();
+    }
+
+    /*************** Rendering ***************/
+    function renderAll() {
+      // ensure UI sections exist for all categories (handles reload)
+      categoriesContainer.innerHTML = "";
+      categorySelect.innerHTML = "";
+      Object.keys(data.categories).forEach(createCategory);
+
+      // render tasks per category with filters/search applied
+      const tasksByCat = {};
+      Object.keys(data.categories).forEach(c => tasksByCat[c] = []);
+      data.tasks.forEach(t => {
+        if (!tasksByCat[t.category]) tasksByCat[t.category] = [];
+        tasksByCat[t.category].push(t);
+      });
+
+      let totalTasks = 0;
+      Object.keys(tasksByCat).forEach(cat => {
+        const listEl = document.getElementById("list-" + cssId(cat));
+        listEl.innerHTML = "";
+        const filtered = tasksByCat[cat].filter(applyTaskFilter);
+        filtered.forEach(t => listEl.appendChild(renderTask(t)));
+        updateProgress(cat);
+        totalTasks += filtered.length;
+      });
+
+      emptyStateEl.style.display = (data.tasks.length === 0) ? "block" : "none";
+      updateStreakView();
+    }
+
+    function renderTask(t) {
+      const li = document.createElement("li");
+      li.className = "task";
+      li.dataset.id = t.id;
+      li.dataset.due = t.due || "";
+      if (t.completed) li.classList.add("completed");
+      if (isOverdue(t)) li.classList.add("overdue");
+
+      const header = document.createElement("div");
+      header.className = "task-header";
+
+      const left = document.createElement("div");
+      left.className = "task-title";
+
+      const checkBtn = document.createElement("button");
+      checkBtn.className = "ok";
+      checkBtn.textContent = t.completed ? "✓ Completed" : "✓ Done";
+      checkBtn.onclick = () => toggleComplete(t.id);
+
+      const title = document.createElement("span");
+      title.className = "text";
+      title.textContent = t.text;
+
+      const meta = document.createElement("span");
+      meta.className = "date";
+      meta.textContent = [
+        t.due ? ("⏰ " + new Date(t.due).toLocaleString()) : "",
+        t.repeat !== "none" ? ("• 🔁 " + t.repeat) : ""
+      ].filter(Boolean).join(" ");
+
+      left.append(checkBtn, title, meta);
+
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      const subBtn = btn("Subtasks", "ghost", () => addSubtask(t.id));
+      const editBtn = btn("Edit", "ok", () => editTask(t.id));
+      const delBtn  = btn("Delete", "danger", () => deleteTask(t.id));
+      actions.append(subBtn, editBtn, delBtn);
+
+      header.append(left, actions);
+
+      // subtasks list
+      const subWrap = document.createElement("div");
+      subWrap.className = "subtasks";
+      if (t.subtasks.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "hint";
+        empty.textContent = "No subtasks yet.";
+        subWrap.appendChild(empty);
+      } else {
+        t.subtasks.forEach(s => {
+          const row = document.createElement("div"); row.className = "sub-row";
+          const c = document.createElement("input"); c.type="checkbox"; c.checked = s.done;
+          c.onchange = () => toggleSubtask(t.id, s.id);
+          const txt = document.createElement("span");
+          txt.textContent = s.text;
+          if (s.done) txt.style.textDecoration = "line-through";
+          c.addEventListener("change", () => { txt.style.textDecoration = c.checked ? "line-through" : "none"; });
+          const rm = btn("x", "danger", () => deleteSubtask(t.id, s.id));
+          row.append(c, txt, rm);
+          subWrap.appendChild(row);
+        });
+      }
+
+      li.append(header, subWrap);
+      return li;
+    }
+
+    function updateProgress(category) {
+      const listSel = "#list-" + cssId(category) + " li.task";
+      const tasks = Array.from(document.querySelectorAll(listSel))
+        .map(el => data.tasks.find(t => t.id === el.dataset.id));
+      const visible = tasks.filter(applyTaskFilter);
+      const total = visible.length;
+      const done  = visible.filter(t => t.completed).length;
+      const pct = total ? (done / total) * 100 : 0;
+      const bar = document.getElementById("progress-" + cssId(category));
+      if (bar) bar.style.width = pct + "%";
+    }
+
+    /*************** Filters & Search ***************/
+    function applyTaskFilter(t) {
+      // filter
+      const nowISO = new Date().toISOString().split("T")[0];
+      if (currentFilter === "today") {
+        if (!t.due || !t.due.startsWith(nowISO)) return false;
+      } else if (currentFilter === "overdue") {
+        if (!isOverdue(t)) return false;
+      }
+      // search
+      if (searchText) {
+        const hay = (t.text + " " + (t.due||"") + " " + t.category).toLowerCase();
+        if (!hay.includes(searchText.toLowerCase())) return false;
+      }
+      return true;
+    }
+
+    function applyFilters() {
+      searchText = document.getElementById("searchInput").value || "";
+      renderAll();
+    }
+    function clearSearch() {
+      const el = document.getElementById("searchInput");
+      el.value = ""; searchText = ""; renderAll();
+    }
+    function showAllTasks(){ currentFilter = "all"; renderAll(); }
+    function showTodayTasks(){ currentFilter = "today"; renderAll(); }
+    function showOverdue(){ currentFilter = "overdue"; renderAll(); }
+
+    /*************** Reminders ***************/
+    function scheduleReminder(task) {
+      clearReminder(task.id);
+      if (!task.due) return;
+      const dueTs = new Date(task.due).getTime();
+      const interval = setInterval(() => {
+        const now = Date.now();
+        if (task.completed) { clearInterval(interval); reminders.delete(task.id); return; }
+        if (dueTs - now <= 60000 && dueTs - now > -60000) { // within ±1 min window
+          try { alertSound.play(); } catch(e){}
+          alert(`Reminder: Task "${task.text}" is due soon!`);
+          clearInterval(interval); reminders.delete(task.id);
+        }
+      }, 30000);
+      reminders.set(task.id, interval);
+    }
+    function restoreReminders() { data.tasks.forEach(scheduleReminder); }
+    function clearReminder(id) {
+      if (reminders.has(id)) { clearInterval(reminders.get(id)); reminders.delete(id); }
+    }
+
+    /*************** Overdue ***************/
+    function isOverdue(t) {
+      if (!t.due || t.completed) return false;
+      const dueTs = new Date(t.due).getTime();
+      return Date.now() > dueTs;
+    }
+
+    /*************** Recurrence ***************/
+    function nextDueDate(dueISO, repeat) {
+      try {
+        const d = new Date(dueISO);
+        if (repeat === "daily") d.setDate(d.getDate() + 1);
+        else if (repeat === "weekly") d.setDate(d.getDate() + 7);
+        else if (repeat === "monthly") d.setMonth(d.getMonth() + 1);
+        else return null;
+        // Keep same HH:mm
+        const iso = d.toISOString().slice(0,16);
+        return iso;
+      } catch { return null; }
+    }
+
+    /*************** Streak ***************/
+    function logCompletionToday() {
+      const today = new Date().toISOString().slice(0,10);
+      const log = JSON.parse(localStorage.getItem(DONE_LOG_KEY) || "[]");
+      if (!log.includes(today)) { log.push(today); localStorage.setItem(DONE_LOG_KEY, JSON.stringify(log)); }
+      updateStreakView();
+    }
+    function updateStreakView() {
+      const log = JSON.parse(localStorage.getItem(DONE_LOG_KEY) || "[]").sort();
+      let streak = 0;
+      let cursor = new Date(); cursor.setHours(0,0,0,0);
+      for (;;) {
+        const iso = cursor.toISOString().slice(0,10);
+        if (log.includes(iso)) { streak += 1; cursor.setDate(cursor.getDate() - 1); }
+        else break;
+      }
+      streakCountEl.textContent = String(streak);
+    }
+
+    /*************** Quotes & Theme ***************/
+    function showQuote() {
+      const i = Math.floor(Math.random() * quotes.length);
+      quoteEl.textContent = `"${quotes[i]}"`;
+    }
+    function toggleDarkMode() { document.body.classList.toggle("dark"); }
+
+    /*************** Storage ***************/
+    function saveToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+    function loadFromStorage() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try { data = JSON.parse(raw); }
+        catch { data = { categories:{}, tasks:[] }; }
+      }
+    }
+    function saveAndRender() { saveToStorage(); renderAll(); restoreReminders(); }
+
+    /*************** Utils ***************/
+    function btn(text, cls, fn){ const b=document.createElement("button"); b.textContent=text; if (cls) b.classList.add(cls); b.onclick=fn; return b; }
+    function uid(){ return Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4); }
+    function cssId(s){ return s.replace(/[^a-z0-9]/gi,'_'); }
+  </script>
+</body>
+</html>
